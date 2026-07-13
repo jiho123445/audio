@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>삼계탕 봉사활동 참여 조사</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tailwind Config for Custom Colors -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#fefbeb',
+                            100: '#fef3c7',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                            700: '#b45309',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/11.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/11.6.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore-compat.js"></script>
+</head>
+<body class="bg-amber-50/40 min-h-screen font-sans text-slate-800 antialiased pb-12">
+
+    <!-- ⚠️ Firebase Setup Guide Overlay (Only shown when not configured on external server) -->
+    <div id="setup-guide-overlay" class="fixed inset-0 bg-slate-950/90 z-50 overflow-y-auto p-4 hidden">
+        <div class="max-w-md mx-auto bg-white rounded-3xl p-6 my-8 shadow-2xl space-y-6">
+            <div class="text-center space-y-2">
+                <div class="w-16 h-16 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto">
+                    <i data-lucide="alert-triangle" class="w-8 h-8"></i>
+                </div>
+                <h2 class="text-xl font-bold text-slate-900">Firebase 설정이 필요합니다!</h2>
+                <p class="text-xs text-slate-500">현재 테스트 환경을 벗어나 외부 서버에 업로드하셨습니다. 실시간 데이터베이스 연동을 위해 실제 본인의 Firebase 설정값을 입력해 주셔야 작동합니다.</p>
+            </div>
+            
+            <div class="bg-slate-50 rounded-2xl p-4 space-y-3 text-xs leading-relaxed text-slate-600">
+                <p class="font-bold text-slate-800 text-sm">💡 적용 방법:</p>
+                <ol class="list-decimal pl-4 space-y-2">
+                    <li><a href="https://console.firebase.google.com/" target="_blank" class="text-amber-600 underline font-bold">Firebase 콘솔</a>에 접속하여 새 프로젝트를 생성합니다.</li>
+                    <li>웹앱(Web)을 추가하고 받은 <strong>firebaseConfig</strong> 스크립트 객체값을 복사합니다.</li>
+                    <li>본 파일(<code class="bg-slate-200 px-1 rounded text-red-600">index.html</code>) 소스 코드 하단 약 510번째 줄 부근의 <code class="bg-slate-200 px-1 rounded">configFallback</code> 변수 내용을 복사한 본인 값으로 교체하세요.</li>
+                </ol>
+            </div>
+
+            <div class="space-y-2">
+                <p class="text-xs font-bold text-slate-500">대체할 코드 위치 예시:</p>
+                <pre class="bg-slate-900 text-amber-300 text-[10px] p-3 rounded-xl overflow-x-auto">
+const configFallback = {
+  apiKey: "본인의_APIKey",
+  authDomain: "프로젝트ID.firebaseapp.com",
+  projectId: "프로젝트ID",
+  ...
+};</pre>
+            </div>
+            <button onclick="document.getElementById('setup-guide-overlay').classList.add('hidden')" class="w-full py-3 bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs rounded-xl">
+                임시로 가이드 닫고 화면 보기
+            </button>
+        </div>
+    </div>
+
+    <!-- Header Banner -->
+    <header class="bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-md">
+        <div class="max-w-md mx-auto px-6 py-8 text-center relative overflow-hidden">
+            <div class="absolute -right-10 -top-10 w-32 h-32 bg-white/10 rounded-full blur-xl"></div>
+            <div class="absolute -left-10 -bottom-10 w-24 h-24 bg-amber-300/20 rounded-full blur-lg"></div>
+            
+            <div class="inline-flex items-center justify-center p-3 bg-white/20 rounded-full mb-3 backdrop-blur-sm">
+                <svg class="w-8 h-8 text-amber-100" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m0-12.728l.707.707m12.728 12.728l.707-.707M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3"></path>
+                </svg>
+            </div>
+            <h1 class="text-2xl font-black tracking-tight">삼계탕 봉사활동</h1>
+            <p class="text-amber-100 text-sm mt-1 font-medium">따뜻한 정을 나누는 봉사에 함께해주세요!</p>
+        </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <div class="max-w-md mx-auto mt-4 px-4">
+        <div class="flex bg-white p-1 rounded-xl shadow-sm border border-slate-100">
+            <button id="tab-survey-btn" onclick="switchTab('survey')" class="flex-1 py-2.5 text-sm font-bold rounded-lg transition-all duration-200 text-amber-700 bg-amber-100">
+                <i data-lucide="clipboard-edit" class="w-4 h-4 inline-block mr-1.5 align-text-bottom"></i>참여 조사 제출
+            </button>
+            <button id="tab-admin-btn" onclick="switchTab('admin')" class="flex-1 py-2.5 text-sm font-bold rounded-lg transition-all duration-200 text-slate-500 hover:text-slate-800">
+                <i data-lucide="users" class="w-4 h-4 inline-block mr-1.5 align-text-bottom"></i>신청 현황 확인
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <main class="max-w-md mx-auto px-4 mt-6">
+
+        <!-- TAB 1: SURVEY FORM -->
+        <section id="tab-survey" class="space-y-6">
+            
+            <!-- Event Info Card -->
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 space-y-4">
+                <h2 class="text-lg font-bold text-slate-900 border-b pb-2 flex items-center">
+                    <span class="w-1.5 h-5 bg-amber-500 rounded-full mr-2 inline-block"></span>
+                    봉사활동 상세 안내
+                </h2>
+                
+                <div class="space-y-3">
+                    <div class="flex items-start">
+                        <div class="p-1.5 bg-amber-50 rounded-lg text-amber-600 mr-3 mt-0.5">
+                            <i data-lucide="calendar" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs text-slate-400 font-medium">일시</p>
+                            <p class="text-sm font-semibold text-slate-800">7월 11일 (토요일)</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-start">
+                        <div class="p-1.5 bg-amber-50 rounded-lg text-amber-600 mr-3 mt-0.5">
+                            <i data-lucide="clock" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs text-slate-400 font-medium">시간</p>
+                            <p class="text-sm font-semibold text-slate-800">오전 09:00 ~ 오후 14:00 (5시간)</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-start">
+                        <div class="p-1.5 bg-amber-50 rounded-lg text-amber-600 mr-3 mt-0.5">
+                            <i data-lucide="map-pin" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs text-slate-400 font-medium">장소</p>
+                            <p class="text-sm font-semibold text-slate-800">종합사회복지관 1층 식당</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-start">
+                        <div class="p-1.5 bg-amber-50 rounded-lg text-amber-600 mr-3 mt-0.5">
+                            <i data-lucide="utensils" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs text-slate-400 font-medium font-bold text-amber-700">식사 제공 여부</p>
+                            <p class="text-sm font-semibold text-slate-800">봉사 종료 후 삼계탕 식사가 제공됩니다.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-amber-50 rounded-xl p-3.5 text-xs text-amber-800 leading-relaxed">
+                    <strong>💡 공지사항:</strong> 어르신들께 대접할 삼계탕을 정성껏 준비하는 봉사입니다. 원활한 식자재 준비와 역할 분담을 위해 <strong>식사 참여 여부</strong>를 꼭 정확히 체크해 주시기 바랍니다!
+                </div>
+            </div>
+
+            <!-- Survey Form Card -->
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+                <h2 class="text-lg font-bold text-slate-900 border-b pb-3 mb-5 flex items-center">
+                    <span class="w-1.5 h-5 bg-amber-500 rounded-full mr-2 inline-block"></span>
+                    참여 조사서 작성
+                </h2>
+
+                <form id="survey-form" onsubmit="handleFormSubmit(event)" class="space-y-5">
+                    
+                    <!-- Name Input -->
+                    <div>
+                        <label for="name" class="block text-xs font-bold text-slate-500 mb-1.5">이름 <span class="text-red-500">*</span></label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                                <i data-lucide="user" class="w-4 h-4"></i>
+                            </span>
+                            <input type="text" id="name" required placeholder="홍길동" 
+                                class="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition-all text-sm">
+                        </div>
+                    </div>
+
+                    <!-- Phone Input -->
+                    <div>
+                        <label for="phone" class="block text-xs font-bold text-slate-500 mb-1.5">연락처 <span class="text-slate-400 font-normal">(조율용)</span></label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                                <i data-lucide="phone" class="w-4 h-4"></i>
+                            </span>
+                            <input type="tel" id="phone" placeholder="010-1234-5678" 
+                                class="w-full pl-9 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition-all text-sm">
+                        </div>
+                    </div>
+
+                    <!-- Attendance Selection -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-500 mb-2">봉사 참석 여부 <span class="text-red-500">*</span></label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <label class="relative flex items-center justify-center p-3.5 border rounded-xl cursor-pointer transition-all duration-200 hover:bg-amber-50/50" id="label-attend-yes">
+                                <input type="radio" name="attendance" value="참석" required onclick="toggleAttendanceUI('참석')" class="absolute opacity-0">
+                                <div class="text-center">
+                                    <i data-lucide="check-circle" class="w-5 h-5 mx-auto mb-1 text-slate-400" id="icon-attend-yes"></i>
+                                    <span class="text-sm font-bold block" id="text-attend-yes">기쁜 마음으로 참석</span>
+                                </div>
+                            </label>
+                            <label class="relative flex items-center justify-center p-3.5 border rounded-xl cursor-pointer transition-all duration-200 hover:bg-red-50/50" id="label-attend-no">
+                                <input type="radio" name="attendance" value="불참" onclick="toggleAttendanceUI('불참')" class="absolute opacity-0">
+                                <div class="text-center">
+                                    <i data-lucide="x-circle" class="w-5 h-5 mx-auto mb-1 text-slate-400" id="icon-attend-no"></i>
+                                    <span class="text-sm font-bold block" id="text-attend-no">아쉽지만 불참</span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Meal Selection -->
+                    <div id="meal-section" class="transition-all duration-300">
+                        <label class="block text-xs font-bold text-slate-500 mb-2">봉사 후 식사(삼계탕) 여부 <span class="text-red-500">*</span></label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <label class="relative flex items-center justify-center p-3.5 border rounded-xl cursor-pointer transition-all duration-200 hover:bg-amber-50/50" id="label-meal-yes">
+                                <input type="radio" name="meal" value="식사함" required class="absolute opacity-0" onclick="toggleMealUI('식사함')">
+                                <div class="text-center">
+                                    <i data-lucide="heart" class="w-5 h-5 mx-auto mb-1 text-slate-400" id="icon-meal-yes"></i>
+                                    <span class="text-sm font-bold block" id="text-meal-yes">식사 참석</span>
+                                </div>
+                            </label>
+                            <label class="relative flex items-center justify-center p-3.5 border rounded-xl cursor-pointer transition-all duration-200 hover:bg-slate-50" id="label-meal-no">
+                                <input type="radio" name="meal" value="식사안함" class="absolute opacity-0" onclick="toggleMealUI('식사안함')">
+                                <div class="text-center">
+                                    <i data-lucide="ban" class="w-5 h-5 mx-auto mb-1 text-slate-400" id="icon-meal-no"></i>
+                                    <span class="text-sm font-bold block" id="text-meal-no">식사 안 함</span>
+                                </div>
+                            </label>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-1.5 ml-1">※ 식자재 일괄 주문을 위해 반드시 표기 부탁드립니다.</p>
+                    </div>
+
+                    <!-- Comments -->
+                    <div>
+                        <label for="comment" class="block text-xs font-bold text-slate-500 mb-1.5">남기실 한마디 <span class="text-slate-400 font-normal">(건의사항 등)</span></label>
+                        <textarea id="comment" rows="2" placeholder="전하고 싶으신 말씀이나 건의사항을 남겨주세요." 
+                            class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition-all text-sm resize-none"></textarea>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" id="submit-btn" class="w-full py-3.5 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white font-bold rounded-xl transition-colors duration-200 shadow-md shadow-amber-500/10 flex items-center justify-center">
+                        <i data-lucide="send" class="w-4 h-4 mr-2"></i>조사 결과 제출하기
+                    </button>
+                </form>
+            </div>
+
+            <!-- KakaoTalk Share Utility -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 text-center">
+                <p class="text-xs text-slate-400 font-semibold mb-3">회원들에게 안내 메시지 공유하기</p>
+                <button onclick="copyKakaoMessage()" class="inline-flex items-center px-4 py-2.5 bg-[#FEE500] hover:bg-[#FDD100] text-[#191919] text-xs font-bold rounded-xl transition-colors duration-200">
+                    <svg class="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 3c-4.97 0-9 3.185-9 7.115 0 2.557 1.707 4.8 4.27 6.054-.188.702-.68 2.531-.777 2.906-.123.477.175.47.37.34 1.546-1.027 3.54-2.4 3.937-2.667.393.054.795.082 1.2.082 4.97 0 9-3.186 9-7.115S16.97 3 12 3z"/>
+                    </svg>
+                    카카오톡 공지 문구 복사하기
+                </button>
+            </div>
+        </section>
+
+        <!-- TAB 2: ADMIN / LIVE LIST -->
+        <section id="tab-admin" class="hidden space-y-6">
+            
+            <!-- Password Guard Screen -->
+            <div id="admin-auth" class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 text-center space-y-4">
+                <div class="w-12 h-12 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto">
+                    <i data-lucide="lock" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h3 class="text-base font-bold text-slate-800">관리자 비밀번호 확인</h3>
+                    <p class="text-xs text-slate-400 mt-1">참석자 명단을 조회하려면 비밀번호를 입력해주세요.</p>
+                    <p class="text-[11px] text-amber-600 font-semibold mt-1">(기본 비밀번호: 1111)</p>
+                </div>
+                <div class="flex max-w-xs mx-auto gap-2">
+                    <input type="password" id="admin-password" placeholder="비밀번호" 
+                        class="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500 text-sm text-center">
+                    <button onclick="checkAdminPassword()" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl text-sm transition-colors">
+                        확인
+                    </button>
+                </div>
+                <p id="auth-error" class="text-xs text-red-500 font-semibold hidden">비밀번호가 일치하지 않습니다.</p>
+            </div>
+
+            <!-- Admin Content (Initially Hidden) -->
+            <div id="admin-content" class="hidden space-y-6">
+                
+                <!-- Live Statistics Card -->
+                <div class="grid grid-cols-3 gap-3">
+                    <div class="bg-amber-500 text-white rounded-2xl p-4 text-center shadow-sm relative overflow-hidden">
+                        <p class="text-[10px] text-amber-100 font-bold uppercase tracking-wider">신청 총원</p>
+                        <p class="text-2xl font-black mt-1" id="stat-total">0</p>
+                        <div class="absolute right-1 bottom-1 opacity-10">
+                            <i data-lucide="users" class="w-8 h-8"></i>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 text-center border border-slate-100 shadow-sm relative overflow-hidden">
+                        <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">참석 (식사)</p>
+                        <p class="text-2xl font-black text-amber-600 mt-1" id="stat-attend-meals">0 <span class="text-xs text-slate-400 font-normal">명</span></p>
+                        <div class="absolute right-1 bottom-1 text-slate-100">
+                            <i data-lucide="utensils" class="w-8 h-8"></i>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-4 text-center border border-slate-100 shadow-sm relative overflow-hidden">
+                        <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">불참</p>
+                        <p class="text-2xl font-black text-slate-600 mt-1" id="stat-absent">0 <span class="text-xs text-slate-400 font-normal">명</span></p>
+                        <div class="absolute right-1 bottom-1 text-slate-100">
+                            <i data-lucide="user-x" class="w-8 h-8"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Detailed Table/List Card -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                    <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                        <h3 class="text-sm font-bold text-slate-800 flex items-center">
+                            <i data-lucide="list" class="w-4 h-4 mr-2 text-amber-500"></i>참여자 실시간 명단
+                        </h3>
+                        <button onclick="refreshData()" class="p-1.5 hover:bg-slate-50 rounded-lg text-slate-400 hover:text-slate-600 transition-colors">
+                            <i data-lucide="rotate-cw" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+
+                    <!-- Search and Filter -->
+                    <div class="p-3 bg-slate-50 border-b border-slate-100 flex gap-2">
+                        <div class="relative flex-1">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-2.5 text-slate-400">
+                                <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                            </span>
+                            <input type="text" id="admin-search" oninput="filterList()" placeholder="이름 검색" 
+                                class="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-amber-500">
+                        </div>
+                        <select id="admin-filter" onchange="filterList()" class="px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:outline-none">
+                            <option value="all">전체 보기</option>
+                            <option value="attend-meal">참석 (식사함)</option>
+                            <option value="attend-no-meal">참석 (식사안함)</option>
+                            <option value="absent">불참</option>
+                        </select>
+                    </div>
+
+                    <!-- List Container -->
+                    <div class="divide-y divide-slate-100 max-h-[400px] overflow-y-auto" id="respondents-list">
+                        <!-- Spinner shown while loading -->
+                        <div class="p-8 text-center text-slate-400 text-xs flex flex-col items-center justify-center space-y-2">
+                            <div class="w-6 h-6 border-2 border-amber-500 border-t-transparent rounded-full animate-spin"></div>
+                            <p>실시간 데이터를 불러오는 중...</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Custom Toast Notification System -->
+    <div id="toast-container" class="fixed bottom-5 left-1/2 transform -translate-x-1/2 z-50 pointer-events-none w-11/12 max-w-xs space-y-2"></div>
+
+    <!-- Confirmation Modal Dialog -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4">
+            <h4 class="text-base font-bold text-slate-900" id="confirm-title">알림</h4>
+            <p class="text-xs text-slate-500 leading-relaxed" id="confirm-desc">내용</p>
+            <div class="flex gap-2 justify-end">
+                <button id="confirm-cancel-btn" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg transition-colors">취소</button>
+                <button id="confirm-ok-btn" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold rounded-lg transition-colors">확인</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 📋 Manual Copy Helper Modal for Kakao In-App Browser -->
+    <div id="manual-copy-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center space-x-2 text-amber-600">
+                <i data-lucide="copy" class="w-5 h-5"></i>
+                <h4 class="text-base font-bold text-slate-950">안내 문구 수동 복사</h4>
+            </div>
+            <p class="text-xs text-slate-500 leading-relaxed">
+                카카오톡 브라우저 환경에서는 자동 복사가 제한될 수 있습니다. 아래 박스의 내용을 <strong>꾹 눌러서 모두 선택 후 복사</strong>해 주세요!
+            </p>
+            <textarea id="manual-copy-area" readonly class="w-full h-40 p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-amber-500 select-all"></textarea>
+            <div class="flex justify-end">
+                <button onclick="document.getElementById('manual-copy-modal').classList.add('hidden')" class="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition-colors">
+                    닫기
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. FIREBASE SETUP & DEPLOYMENT CHECK ---
+        
+        // ⚠️ [중요] 외부 웹 서버에 업로드할 때는 아래 configFallback에 본인의 실제 Firebase Web Config 정보를 넣어주세요!
+        const configFallback = {
+            apiKey: "YOUR_API_KEY",
+            authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_PROJECT_ID.appspot.com",
+            messagingSenderId: "YOUR_SENDER_ID",
+            appId: "YOUR_APP_ID"
+        };
+
+        let firebaseConfig;
+        let appId;
+        let isConfigured = true;
+
+        try {
+            // 플랫폼 내부 변수 획득 시도
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                firebaseConfig = JSON.parse(__firebase_config);
+                appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+            } else {
+                throw new Error("No env config");
+            }
+        } catch (e) {
+            // 외부 실서버에 배포된 상황
+            firebaseConfig = configFallback;
+            appId = "samgyetang-volunteer-app"; // 고유 ID로 대체 가능
+            
+            // 기본 플레이스홀더 그대로면 셋업 가이드 노출
+            if (configFallback.apiKey === "YOUR_API_KEY") {
+                isConfigured = false;
+            }
+        }
+
+        // Firebase 초기화 진행
+        let app, auth, db;
+        if (isConfigured) {
+            app = firebase.initializeApp(firebaseConfig);
+            auth = firebase.auth();
+            db = firebase.firestore();
+        }
+
+        const collectionPath = `artifacts/${appId}/public/data/responses`;
+        let user = null;
+        let originalList = []; 
+
+        async function initAuth() {
+            if (!isConfigured) return;
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await auth.signInWithCustomToken(__initial_auth_token);
+                } else {
+                    await auth.signInAnonymously();
+                }
+            } catch (error) {
+                console.error("Authentication failed:", error);
+                showToast("인증 설정 도중 오류가 발생했습니다.", "error");
+            }
+        }
+
+        window.onload = async () => {
+            lucide.createIcons();
+
+            // 설정 정보가 전혀 없는 외부 호스팅 환경인 경우 가이드 띄움
+            if (!isConfigured) {
+                document.getElementById('setup-guide-overlay').classList.remove('hidden');
+                // 리스트 스피너 제거
+                const container = document.getElementById('respondents-list');
+                if (container) container.innerHTML = `<div class="p-8 text-center text-red-500 text-xs">⚠️ Firebase 설정 데이터가 채워지지 않았습니다.</div>`;
+                return;
+            }
+
+            await initAuth();
+            
+            auth.onAuthStateChanged((currentUser) => {
+                user = currentUser;
+                if (user) {
+                    startFirestoreListener();
+                }
+            });
+        };
+
+        let unsubscribeFirestore = null;
+        function startFirestoreListener() {
+            if (!user || !isConfigured) return; 
+            
+            const q = db.collection(collectionPath);
+            
+            unsubscribeFirestore = q.onSnapshot((snapshot) => {
+                const items = [];
+                snapshot.forEach((doc) => {
+                    items.push({ id: doc.id, ...doc.data() });
+                });
+                
+                items.sort((a, b) => {
+                    const timeA = a.timestamp ? a.timestamp.seconds : 0;
+                    const timeB = b.timestamp ? b.timestamp.seconds : 0;
+                    return timeB - timeA;
+                });
+
+                originalList = items;
+                updateAdminDashboard(items);
+            }, (error) => {
+                console.error("Firestore loading error:", error);
+                showToast("동기화 오류. 권한 또는 네트워크를 확인해주세요.", "error");
+            });
+        }
+
+        // --- 2. FORM INTERACTION LOGIC ---
+        let selectedAttendance = "";
+        let selectedMeal = "";
+
+        function toggleAttendanceUI(value) {
+            selectedAttendance = value;
+            const attendYes = document.getElementById('label-attend-yes');
+            const attendNo = document.getElementById('label-attend-no');
+            const iconYes = document.getElementById('icon-attend-yes');
+            const iconNo = document.getElementById('icon-attend-no');
+            const textYes = document.getElementById('text-attend-yes');
+            const textNo = document.getElementById('text-attend-no');
+            const mealSection = document.getElementById('meal-section');
+            const mealInputs = document.getElementsByName('meal');
+
+            if (value === "참석") {
+                attendYes.className = "relative flex items-center justify-center p-3.5 border-2 border-amber-500 bg-amber-50 rounded-xl cursor-pointer transition-all duration-200";
+                iconYes.className = "w-5 h-5 mx-auto mb-1 text-amber-500";
+                textYes.className = "text-sm font-black block text-amber-700";
+                
+                attendNo.className = "relative flex items-center justify-center p-3.5 border border-slate-200 bg-white rounded-xl cursor-pointer transition-all duration-200 hover:bg-slate-50";
+                iconNo.className = "w-5 h-5 mx-auto mb-1 text-slate-400";
+                textNo.className = "text-sm font-bold block text-slate-500";
+
+                mealSection.style.display = "block";
+                mealInputs.forEach(i => i.required = true);
+            } else {
+                attendNo.className = "relative flex items-center justify-center p-3.5 border-2 border-red-500 bg-red-50 rounded-xl cursor-pointer transition-all duration-200";
+                iconNo.className = "w-5 h-5 mx-auto mb-1 text-red-500";
+                textNo.className = "text-sm font-black block text-red-700";
+                
+                attendYes.className = "relative flex items-center justify-center p-3.5 border border-slate-200 bg-white rounded-xl cursor-pointer transition-all duration-200 hover:bg-slate-50";
+                iconYes.className = "w-5 h-5 mx-auto mb-1 text-slate-400";
+                textYes.className = "text-sm font-bold block text-slate-500";
+
+                mealSection.style.display = "none";
+                mealInputs.forEach(i => {
+                    i.required = false;
+                    i.checked = false;
+                });
+                selectedMeal = "해당없음";
+                resetMealUI();
+            }
+            lucide.createIcons();
+        }
+
+        function toggleMealUI(value) {
+            selectedMeal = value;
+            const mealYes = document.getElementById('label-meal-yes');
+            const mealNo = document.getElementById('label-meal-no');
+            const iconYes = document.getElementById('icon-meal-yes');
+            const iconNo = document.getElementById('icon-meal-no');
+            const textYes = document.getElementById('text-meal-yes');
+            const textNo = document.getElementById('text-meal-no');
+
+            if (value === "식사함") {
+                mealYes.className = "relative flex items-center justify-center p-3.5 border-2 border-amber-500 bg-amber-50 rounded-xl cursor-pointer transition-all duration-200";
+                iconYes.className = "w-5 h-5 mx-auto mb-1 text-amber-500";
+                textYes.className = "text-sm font-black block text-amber-700";
+
+                mealNo.className = "relative flex items-center justify-center p-3.5 border border-slate-200 bg-white rounded-xl cursor-pointer transition-all duration-200 hover:bg-slate-50";
+                iconNo.className = "w-5 h-5 mx-auto mb-1 text-slate-400";
+                textNo.className = "text-sm font-bold block text-slate-500";
+            } else {
+                mealNo.className = "relative flex items-center justify-center p-3.5 border-2 border-slate-600 bg-slate-100 rounded-xl cursor-pointer transition-all duration-200";
+                iconNo.className = "w-5 h-5 mx-auto mb-1 text-slate-600";
+                textNo.className = "text-sm font-black block text-slate-700";
+
+                mealYes.className = "relative flex items-center justify-center p-3.5 border border-slate-200 bg-white rounded-xl cursor-pointer transition-all duration-200 hover:bg-slate-50";
+                iconYes.className = "w-5 h-5 mx-auto mb-1 text-slate-400";
+                textYes.className = "text-sm font-bold block text-slate-500";
+            }
+            lucide.createIcons();
+        }
+
+        function resetMealUI() {
+            const mealYes = document.getElementById('label-meal-yes');
+            const mealNo = document.getElementById('label-meal-no');
+            const iconYes = document.getElementById('icon-meal-yes');
+            const iconNo = document.getElementById('icon-meal-no');
+            const textYes = document.getElementById('text-meal-yes');
+            const textNo = document.getElementById('text-meal-no');
+
+            mealYes.className = "relative flex items-center justify-center p-3.5 border border-slate-200 bg-white rounded-xl cursor-pointer transition-all duration-200 hover:bg-slate-50";
+            iconYes.className = "w-5 h-5 mx-auto mb-1 text-slate-400";
+            textYes.className = "text-sm font-bold block text-slate-500";
+
+            mealNo.className = "relative flex items-center justify-center p-3.5 border border-slate-200 bg-white rounded-xl cursor-pointer transition-all duration-200 hover:bg-slate-50";
+            iconNo.className = "w-5 h-5 mx-auto mb-1 text-slate-400";
+            textNo.className = "text-sm font-bold block text-slate-500";
+        }
+
+        async function handleFormSubmit(event) {
+            event.preventDefault();
+            if (!isConfigured) {
+                showToast("Firebase 데이터베이스 설정이 선행되어야 작동합니다.", "error");
+                return;
+            }
+            if (!user) {
+                showToast("인증 초기화 중입니다. 1~2초 뒤 다시 시도해 주세요.", "warning");
+                return;
+            }
+
+            const name = document.getElementById('name').value.trim();
+            const phone = document.getElementById('phone').value.trim() || "입력안함";
+            const comment = document.getElementById('comment').value.trim();
+
+            if (!selectedAttendance) {
+                showToast("참석 여부를 선택해주세요.", "warning");
+                return;
+            }
+
+            let mealValue = selectedMeal;
+            if (selectedAttendance === "불참") {
+                mealValue = "불참";
+            } else if (!selectedMeal) {
+                showToast("식사 참여 여부를 선택해주세요.", "warning");
+                return;
+            }
+
+            const payload = {
+                name: name,
+                phone: phone,
+                attendance: selectedAttendance,
+                meal: mealValue,
+                comment: comment,
+                timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            };
+
+            const submitBtn = document.getElementById('submit-btn');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = `<div class="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>`;
+
+            try {
+                await db.collection(collectionPath).add(payload);
+                showToast("참여 조사가 성공적으로 제출되었습니다!", "success");
+                
+                document.getElementById('survey-form').reset();
+                selectedAttendance = "";
+                selectedMeal = "";
+                toggleAttendanceUI("");
+                resetMealUI();
+                
+                setTimeout(() => {
+                    switchTab('admin');
+                }, 1000);
+
+            } catch (error) {
+                console.error("Submission error:", error);
+                showToast("제출 도중 오류가 발생했습니다. 권한을 확인해주세요.", "error");
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = `<i data-lucide="send" class="w-4 h-4 mr-2"></i>조사 결과 제출하기`;
+                lucide.createIcons();
+            }
+        }
+
+        // --- 3. TAB NAVIGATION ---
+        function switchTab(tabName) {
+            const tabSurvey = document.getElementById('tab-survey');
+            const tabAdmin = document.getElementById('tab-admin');
+            const tabSurveyBtn = document.getElementById('tab-survey-btn');
+            const tabAdminBtn = document.getElementById('tab-admin-btn');
+
+            if (tabName === 'survey') {
+                tabSurvey.classList.remove('hidden');
+                tabAdmin.classList.add('hidden');
+                tabSurveyBtn.className = "flex-1 py-2.5 text-sm font-bold rounded-lg transition-all duration-200 text-amber-700 bg-amber-100";
+                tabAdminBtn.className = "flex-1 py-2.5 text-sm font-bold rounded-lg transition-all duration-200 text-slate-500 hover:text-slate-800";
+            } else {
+                tabSurvey.classList.add('hidden');
+                tabAdmin.classList.remove('hidden');
+                tabAdminBtn.className = "flex-1 py-2.5 text-sm font-bold rounded-lg transition-all duration-200 text-amber-700 bg-amber-100";
+                tabSurveyBtn.className = "flex-1 py-2.5 text-sm font-bold rounded-lg transition-all duration-200 text-slate-500 hover:text-slate-800";
+            }
+        }
+
+        // --- 4. ADMIN & PASSWORD SECURITY ---
+        let isAdminAuthenticated = false;
+
+        function checkAdminPassword() {
+            const input = document.getElementById('admin-password');
+            const authError = document.getElementById('auth-error');
+            const adminAuth = document.getElementById('admin-auth');
+            const adminContent = document.getElementById('admin-content');
+
+            if (input.value === "1111") {
+                isAdminAuthenticated = true;
+                adminAuth.classList.add('hidden');
+                adminContent.classList.remove('hidden');
+                authError.classList.add('hidden');
+                showToast("관리자 모드로 접속했습니다.", "success");
+                renderRespondentList(originalList);
+            } else {
+                authError.classList.remove('hidden');
+                showToast("비밀번호가 올바르지 않습니다.", "error");
+            }
+        }
+
+        function refreshData() {
+            startFirestoreListener();
+            showToast("데이터를 새로고침했습니다.", "success");
+        }
+
+        function updateAdminDashboard(items) {
+            let total = items.length;
+            let attendingMeals = 0;
+            let absent = 0;
+
+            items.forEach(item => {
+                if (item.attendance === "참석") {
+                    if (item.meal === "식사함") attendingMeals++;
+                } else if (item.attendance === "불참") {
+                    absent++;
+                }
+            });
+
+            document.getElementById('stat-total').innerText = total;
+            document.getElementById('stat-attend-meals').innerText = attendingMeals;
+            document.getElementById('stat-absent').innerText = absent;
+
+            if (isAdminAuthenticated) {
+                renderRespondentList(items);
+            }
+        }
+
+        function filterList() {
+            const searchTerm = document.getElementById('admin-search').value.toLowerCase();
+            const filterType = document.getElementById('admin-filter').value;
+            
+            let filtered = originalList.filter(item => {
+                const matchesSearch = item.name.toLowerCase().includes(searchTerm);
+                let matchesFilter = true;
+
+                if (filterType === "attend-meal") {
+                    matchesFilter = (item.attendance === "참석" && item.meal === "식사함");
+                } else if (filterType === "attend-no-meal") {
+                    matchesFilter = (item.attendance === "참석" && item.meal === "식사안함");
+                } else if (filterType === "absent") {
+                    matchesFilter = (item.attendance === "불참");
+                }
+
+                return matchesSearch && matchesFilter;
+            });
+
+            renderRespondentList(filtered);
+        }
+
+        function renderRespondentList(list) {
+            const container = document.getElementById('respondents-list');
+            if (list.length === 0) {
+                container.innerHTML = `
+                    <div class="p-8 text-center text-slate-400 text-xs">
+                        <i data-lucide="info" class="w-6 h-6 mx-auto mb-2 text-slate-300"></i>
+                        조사 결과가 비어있거나 필터 조건에 맞는 정보가 없습니다.
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            container.innerHTML = list.map(item => {
+                let badgeClass = "";
+                let badgeText = "";
+                
+                if (item.attendance === "참석") {
+                    if (item.meal === "식사함") {
+                        badgeClass = "bg-amber-100 text-amber-800 border-amber-200";
+                        badgeText = "참석 (식사함)";
+                    } else {
+                        badgeClass = "bg-yellow-50 text-yellow-800 border-yellow-200";
+                        badgeText = "참석 (식사안함)";
+                    }
+                } else {
+                    badgeClass = "bg-rose-50 text-rose-800 border-rose-200";
+                    badgeText = "불참";
+                }
+
+                let dateStr = "방금 전";
+                if (item.timestamp && item.timestamp.seconds) {
+                    const d = new Date(item.timestamp.seconds * 1000);
+                    dateStr = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+                }
+
+                return `
+                    <div class="p-4 hover:bg-slate-50 transition-colors flex items-start justify-between gap-3 text-xs">
+                        <div class="space-y-1 flex-1 min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="font-bold text-sm text-slate-800">${escapeHtml(item.name)}</span>
+                                <span class="px-2 py-0.5 border text-[10px] font-bold rounded-full ${badgeClass}">${badgeText}</span>
+                            </div>
+                            <p class="text-slate-500 font-medium">연락처: ${escapeHtml(item.phone)}</p>
+                            ${item.comment ? `
+                                <div class="bg-slate-100 rounded-lg p-2 mt-1.5 text-slate-600 text-[11px] leading-relaxed relative">
+                                    <span class="absolute -top-1 left-2 text-[8px] bg-slate-300 text-slate-700 px-1 rounded uppercase font-bold">한마디</span>
+                                    <p class="mt-1">${escapeHtml(item.comment)}</p>
+                                </div>
+                            ` : ''}
+                            <p class="text-[10px] text-slate-300">${dateStr}</p>
+                        </div>
+                        <button onclick="deleteResponse('${item.id}', '${escapeHtml(item.name)}')" class="p-1.5 hover:bg-red-50 text-slate-300 hover:text-red-500 rounded-lg transition-colors shrink-0">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+            
+            lucide.createIcons();
+        }
+
+        function deleteResponse(docId, name) {
+            if (!isConfigured) return;
+            showConfirm(`"${name}" 님의 응답 삭제`, "이 응답 데이터를 복구할 수 없습니다. 삭제하시겠습니까?", async () => {
+                try {
+                    await db.collection(collectionPath).doc(docId).delete();
+                    showToast("성공적으로 삭제되었습니다.", "success");
+                } catch (error) {
+                    console.error("Deletion error:", error);
+                    showToast("삭제 실패. Firestore 권한 설정을 확인하세요.", "error");
+                }
+            });
+        }
+
+        // --- 5. UI UTILITIES ---
+
+        let confirmAction = null;
+        function showConfirm(title, desc, callback) {
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('confirm-title').innerText = title;
+            document.getElementById('confirm-desc').innerText = desc;
+            modal.classList.remove('hidden');
+            
+            confirmAction = callback;
+
+            document.getElementById('confirm-cancel-btn').onclick = () => {
+                modal.classList.add('hidden');
+                confirmAction = null;
+            };
+
+            document.getElementById('confirm-ok-btn').onclick = async () => {
+                modal.classList.add('hidden');
+                if (confirmAction) await confirmAction();
+                confirmAction = null;
+            };
+        }
+
+        function showToast(message, type = "success") {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `p-3.5 rounded-xl shadow-lg text-xs font-bold text-white transition-all duration-300 transform translate-y-2 opacity-0 flex items-center space-x-2`;
+            
+            if (type === "success") {
+                toast.classList.add('bg-emerald-600');
+                toast.innerHTML = `<i data-lucide="check" class="w-4 h-4 mr-1.5"></i> ${message}`;
+            } else if (type === "error") {
+                toast.classList.add('bg-rose-600');
+                toast.innerHTML = `<i data-lucide="alert-circle" class="w-4 h-4 mr-1.5"></i> ${message}`;
+            } else {
+                toast.classList.add('bg-amber-600');
+                toast.innerHTML = `<i data-lucide="help-circle" class="w-4 h-4 mr-1.5"></i> ${message}`;
+            }
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 10);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'scale-95');
+                setTimeout(() => {
+                    toast.remove();
+                }, 300);
+            }, 3000);
+        }
+
+        function copyKakaoMessage() {
+            const currentURL = window.location.href;
+            const message = `[🐔 삼계탕 봉사활동 참여 조사]
+
+회원 여러분 안녕하세요! 7월 11일(토)에 개최되는 삼계탕 봉사활동 참석 조사를 진행합니다.
+
+정확한 식재료 예약 및 원활한 행사를 위해 아래 링크로 접속하셔서 꼭 "식사 여부"와 "참석 여부"를 작성 부탁드립니다.
+
+🗓️ 일시 : 7월 11일(토)
+⏰ 시간 : 09:00 ~ 14:00 (5시간)
+🍲 봉사 내용 : 어르신 대접용 삼계탕 조리 및 배달 보조
+🎁 혜택 : 봉사자 전원 맛있는 삼계탕 식사 제공
+
+▼ 지금 참여 여부 등록하기
+${currentURL}
+
+봉사에 따뜻한 한걸음 보태주시면 감사하겠습니다!`;
+
+            // 모바일 클립보드 복사 대응 강화 (Fallback 구현)
+            const tempTextarea = document.createElement('textarea');
+            tempTextarea.value = message;
+            document.body.appendChild(tempTextarea);
+            tempTextarea.select();
+            tempTextarea.setSelectionRange(0, 99999); // 모바일 iOS 대응
+            
+            let success = false;
+            try {
+                success = document.execCommand('copy');
+            } catch (err) {
+                console.error("Copy API fails: ", err);
+            }
+
+            document.body.removeChild(tempTextarea);
+
+            if (success) {
+                showToast("안내 메시지가 복사되었습니다! 카톡방에 붙여넣기하세요.", "success");
+            } else {
+                // 복사가 실패할 경우 (카카오톡 인앱 브라우저 보안 정책 대응)
+                // 수동 복사 유도 모달창을 엽니다.
+                document.getElementById('manual-copy-area').value = message;
+                document.getElementById('manual-copy-modal').classList.remove('hidden');
+                showToast("복사창이 열렸습니다. 텍스트를 선택해 복사해주세요.", "warning");
+            }
+        }
+
+        function escapeHtml(text) {
+            if (!text) return "";
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+</html>
